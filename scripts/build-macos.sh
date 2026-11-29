@@ -71,6 +71,7 @@ CMAKE="${CMAKE:-cmake}"
 command -v "${CMAKE}" >/dev/null || die "cmake not found"
 command -v ninja >/dev/null || die "ninja not found"
 command -v lipo >/dev/null || die "lipo not found"
+command -v codesign >/dev/null || die "codesign not found"
 
 FORMULAS=(cmake ninja gcc qt@5 boost fftw hamlib webp)
 
@@ -179,6 +180,15 @@ is_macho() {
   file -b "${file}" | grep -q 'Mach-O'
 }
 
+sign_app() {
+  local app="$1"
+  # Bundle fixup and lipo invalidate the linker's ad-hoc signature; arm64
+  # binaries with a broken signature are killed at launch by the kernel.
+  log "ad-hoc signing ${app##*/}"
+  codesign --force --deep --sign - --timestamp=none "${app}"
+  codesign --verify --deep --strict "${app}"
+}
+
 build_one_arch() {
   local arch="$1"
   local build_subdir="$2"
@@ -239,6 +249,8 @@ merge_universal_install() {
 
   log "lipo-merged ${merged} Mach-O files"
 
+  sign_app "${out_install}/${app_name}"
+
   local exe="${out_install}/${app_name}/Contents/MacOS/wsjtcb"
   [[ -x "${exe}" ]] || die "universal install failed: ${exe} not found"
   log "universal $(file -b "${exe}")"
@@ -287,6 +299,7 @@ build_single() {
     [[ -x "${EXE}" ]] || die "install failed: ${EXE} not found"
     log "installed $(file -b "${EXE}")"
     lipo -info "${EXE}"
+    sign_app "${APP}"
   fi
 }
 
@@ -309,18 +322,16 @@ fi
 if [[ "${MAKE_DMG}" -eq 1 ]]; then
   [[ "${SKIP_INSTALL}" -eq 0 ]] || die "--dmg requires install; omit --skip-install"
   log "creating DragNDrop DMG with cpack"
+  local_cpack_dir="${BUILD_DIR}"
   if [[ "${RESOLVED_ARCH}" == "universal" ]]; then
-    # cpack normally re-runs the install rules, which would package the
-    # single-arch build tree again. Package the lipo-merged install tree
-    # instead, since fixup and merging are already done there.
     local_cpack_dir="${BUILD_DIR}/arm64"
-    (cd "${local_cpack_dir}" && cpack -G DragNDrop \
-      -D CPACK_INSTALL_CMAKE_PROJECTS= \
-      -D "CPACK_INSTALLED_DIRECTORIES=${REPO_ROOT}/${BUILD_DIR}/install;/")
-  else
-    local_cpack_dir="${BUILD_DIR}"
-    (cd "${local_cpack_dir}" && cpack -G DragNDrop)
   fi
+  # Package the fixed-up, signed install tree; letting cpack re-run the
+  # install rules would rebuild a single-arch app in the staging area and
+  # invalidate its signature again.
+  (cd "${local_cpack_dir}" && cpack -G DragNDrop \
+    -D CPACK_INSTALL_CMAKE_PROJECTS= \
+    -D "CPACK_INSTALLED_DIRECTORIES=${REPO_ROOT}/${BUILD_DIR}/install;/")
   log "DMG written under ${local_cpack_dir}/"
   ls -1 "${local_cpack_dir}"/*.dmg 2>/dev/null || true
 fi
