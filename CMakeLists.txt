@@ -10,10 +10,12 @@ if (APPLE)
   #
   # otool -l <binary> | grep -A3 LC_VERSION_MIN_MACOSX
   #
-  set (CMAKE_OSX_DEPLOYMENT_TARGET 10.12
+  set (CMAKE_OSX_DEPLOYMENT_TARGET 11.0
     CACHE STRING "Earliest version of macOS supported
 
-Earliest version we can support with Qt 5.12, C++11 & libc++ is 10.12.
+Earliest version we can support with Qt 5.12, C++11 & libc++ on current Xcode
+SDKs is 11.0 (Big Sur). Older targets are raised by the SDK and break mixed
+C/Fortran links when gfortran and clang disagree on the deployment version.
 Do not override this if you intend to build an official deployable installer.")
 endif (APPLE)
 
@@ -1414,6 +1416,11 @@ generate_version_info (wsprd_VERSION_RESOURCES
 add_executable (wsprd ${wsprd_CSRCS} lib/indexx.f90 lib/wsprd/osdwspr.f90 ${wsprd_VERSION_RESOURCES})
 target_include_directories (wsprd PRIVATE ${FFTW3_INCLUDE_DIRS})
 target_link_libraries (wsprd ${FFTW3_LIBRARIES} ${LIBM_LIBRARIES})
+if (APPLE)
+  # wsprd.c provides main(); use the C linker so clang's compiler-rt supplies
+  # ___chkstk_darwin for large stack frames in the C translation units.
+  set_target_properties (wsprd PROPERTIES LINKER_LANGUAGE C)
+endif (APPLE)
 
 # Tell CMake to run moc when necessary
 set (CMAKE_AUTOMOC ON)

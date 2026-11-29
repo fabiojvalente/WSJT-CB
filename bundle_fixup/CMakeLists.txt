@@ -9,6 +9,17 @@ if (APPLE)
     get_filename_component (webp_lib_dir ${WEBP_LIBRARY} PATH)
     list (APPEND fixup_library_dirs ${webp_lib_dir})
   endif ()
+
+  # libgfortran depends on @rpath/libquadmath and @rpath/libgcc_s; tell
+  # fixup_bundle where Homebrew gcc installs those runtimes.
+  if (CMAKE_Fortran_COMPILER)
+    get_filename_component (_fortran_bin_dir ${CMAKE_Fortran_COMPILER} DIRECTORY)
+    get_filename_component (_gcc_prefix ${_fortran_bin_dir} PATH)
+    set (_gcc_lib_dir "${_gcc_prefix}/lib/gcc/current")
+    if (IS_DIRECTORY "${_gcc_lib_dir}")
+      list (APPEND fixup_library_dirs "${_gcc_lib_dir}")
+    endif ()
+  endif ()
 endif ()
 
 if (APPLE OR WIN32)
