@@ -168,8 +168,8 @@ attach a debugger which will then receive the console output inside its console.
 #
 
 if (APPLE)
-  set (CMAKE_INSTALL_BINDIR ${CMAKE_PROJECT_NAME}.app/Contents/MacOS)
-  set (CMAKE_INSTALL_DATAROOTDIR ${CMAKE_PROJECT_NAME}.app/Contents/Resources)
+  set (CMAKE_INSTALL_BINDIR ${PROJECT_EXECUTABLE_NAME}.app/Contents/MacOS)
+  set (CMAKE_INSTALL_DATAROOTDIR ${PROJECT_EXECUTABLE_NAME}.app/Contents/Resources)
 endif ()
 
 include (GNUInstallDirs)
@@ -183,8 +183,8 @@ elseif (APPLE)
   set (QT_CONF_DESTINATION ${CMAKE_INSTALL_DATAROOTDIR})
 endif ()
 
-set (WSJT_PLUGIN_DESTINATION ${PLUGIN_DESTINATION} CACHE PATH "Path for plugins")
-set (WSJT_QT_CONF_DESTINATION ${QT_CONF_DESTINATION} CACHE PATH "Path for the qt.conf file")
+set (WSJT_PLUGIN_DESTINATION ${PLUGIN_DESTINATION})
+set (WSJT_QT_CONF_DESTINATION ${QT_CONF_DESTINATION})
 
 if (WSJT_FOX_OTP)
   set (wsjt_fox_CXXSRCS
@@ -923,6 +923,7 @@ endif ()
 # decide on platform specifc packing and fixing up
 #
 if (APPLE)
+  set (WSJTX_BUNDLE_NAME ${PROJECT_EXECUTABLE_NAME})
   set (WSJTX_BUNDLE_VERSION ${wsjtx_VERSION})
 
   # make sure CMAKE_INSTALL_PREFIX ends in /

@@ -2,6 +2,15 @@ get_target_property (QtCore_location Qt5::Core LOCATION)
 get_filename_component (QtCore_location ${QtCore_location} PATH)
 list (APPEND fixup_library_dirs ${QtCore_location})
 
+if (APPLE)
+  find_library (WEBP_LIBRARY webp
+    PATHS /usr/local/opt/webp/lib /opt/homebrew/opt/webp/lib)
+  if (WEBP_LIBRARY)
+    get_filename_component (webp_lib_dir ${WEBP_LIBRARY} PATH)
+    list (APPEND fixup_library_dirs ${webp_lib_dir})
+  endif ()
+endif ()
+
 if (APPLE OR WIN32)
   # install rules for including 3rd party libs such as Qt
 
